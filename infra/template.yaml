@@ -1,0 +1,86 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >
+  Yomi - foundation stack. A children's daily-routine app (Hebrew, RTL).
+  Completely separate from any other app in this account: every resource is
+  prefixed "yomi-" and tagged app=yomi. Serverless / on-demand only, so the
+  stack costs ~nothing while the app is in the local-pilot phase.
+
+Resources:
+
+  # --- Storage for family photos (target photos, before/after) ---
+  # Spec section 14: before/after photos are deleted after 30 days;
+  # target/step photos (under targets/) are kept until the parent deletes them.
+  PhotosBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub "yomi-photos-${AWS::AccountId}-${AWS::Region}"
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      LifecycleConfiguration:
+        Rules:
+          - Id: expire-evidence-photos-after-30-days
+            Status: Enabled
+            Prefix: evidence/
+            ExpirationInDays: 30
+      Tags:
+        - { Key: app, Value: yomi }
+
+  # --- Main data table (single-table design, on-demand billing) ---
+  # PK = FAMILY#<id>, SK = entity key (MEMBER#.., TASK#.., ASSIGNMENT#<date>#..)
+  # mirrors the data model in spec section 10; family-level isolation is
+  # enforced in the API layer (the AWS analogue of Supabase RLS).
+  MainTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: yomi-main
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: PK, AttributeType: S }
+        - { AttributeName: SK, AttributeType: S }
+      KeySchema:
+        - { AttributeName: PK, KeyType: HASH }
+        - { AttributeName: SK, KeyType: RANGE }
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+      Tags:
+        - { Key: app, Value: yomi }
+
+  # --- Auth: parents sign in; children join via family invite code ---
+  UserPool:
+    Type: AWS::Cognito::UserPool
+    Properties:
+      UserPoolName: yomi-users
+      UsernameAttributes: [email]
+      AutoVerifiedAttributes: [email]
+      Policies:
+        PasswordPolicy:
+          MinimumLength: 8
+      UserPoolTags:
+        app: yomi
+
+  UserPoolClient:
+    Type: AWS::Cognito::UserPoolClient
+    Properties:
+      ClientName: yomi-ios
+      UserPoolId: !Ref UserPool
+      GenerateSecret: false
+      ExplicitAuthFlows:
+        - ALLOW_USER_SRP_AUTH
+        - ALLOW_REFRESH_TOKEN_AUTH
+
+Outputs:
+  PhotosBucketName:
+    Value: !Ref PhotosBucket
+  MainTableName:
+    Value: !Ref MainTable
+  UserPoolId:
+    Value: !Ref UserPool
+  UserPoolClientId:
+    Value: !Ref UserPoolClient
