@@ -46,9 +46,11 @@ struct ManageTasksView: View {
                             }
                             .onDelete { indexSet in
                                 for index in indexSet {
-                                    context.delete(categoryTasks[index])
+                                    let task = categoryTasks[index]
+                                    SyncSerializer.deleteAndTombstone(task, uuid: task.uuid,
+                                                                      entity: SyncEntity.task, context: context)
                                 }
-                                try? context.save()
+                                SyncEngine.shared.requestSync(context: context)
                             }
                         } header: {
                             Label(category.title, systemImage: category.symbol)

@@ -59,14 +59,82 @@ struct FamilySettingsView: View {
                     }
                 }
 
+                SyncSection()
+
                 Section("פרטיות (פרק 14)") {
-                    Text("כל הנתונים נשמרים כרגע על המכשיר בלבד. סנכרון בין מכשירים דרך שרת AWS — בשלב הבא.")
+                    Text("הנתונים נשמרים על המכשיר ומסתנכרנים דרך שרת משפחתי פרטי ב-AWS. איסוף מינימלי: שם פרטי, שנת לידה וכיתה בלבד.")
                         .font(.yomiBody(13))
                         .foregroundStyle(.secondary)
                 }
             }
             .navigationTitle("הגדרות משפחה")
-            .onDisappear { try? context.save() }
+            .onDisappear {
+                try? context.save()
+                SyncEngine.shared.requestSync(context: context)
+            }
+        }
+    }
+}
+
+/// סנכרון משפחתי: קוד ההזמנה למכשירים חדשים, סנכרון ידני, או חיבור ראשוני
+private struct SyncSection: View {
+    @Environment(\.modelContext) private var context
+    @State private var busy = false
+
+    var body: some View {
+        let engine = SyncEngine.shared
+        Section("סנכרון משפחתי") {
+            if engine.isConnected {
+                if let code = engine.inviteCode {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("קוד הזמנה למכשיר חדש")
+                            .font(.yomiBody(13))
+                            .foregroundStyle(.secondary)
+                        Text(code)
+                            .font(.system(.title, design: .monospaced).bold())
+                            .textSelection(.enabled)
+                        Text("במכשיר החדש בוחרים \"יש לי קוד הזמנה\" ומקלידים אותו")
+                            .font(.yomiBody(13))
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                Button {
+                    Task { await engine.syncNow(context: context) }
+                } label: {
+                    HStack {
+                        Label("סנכרן עכשיו", systemImage: "arrow.triangle.2.circlepath")
+                        Spacer()
+                        if engine.isSyncing {
+                            ProgressView()
+                        } else if let at = engine.lastSyncAt {
+                            Text(at.formatted(date: .omitted, time: .shortened))
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                }
+                if let error = engine.lastError {
+                    Text(error).font(.yomiBody(13)).foregroundStyle(.red)
+                }
+            } else {
+                Text("המכשיר הזה עוד לא מחובר למשפחה בשרת")
+                    .font(.yomiBody(13))
+                    .foregroundStyle(.secondary)
+                Button {
+                    busy = true
+                    Task {
+                        try? await engine.createFamily(named: "המשפחה שלנו")
+                        await engine.syncNow(context: context)
+                        busy = false
+                    }
+                } label: {
+                    if busy { ProgressView() }
+                    else { Label("חיבור המשפחה לסנכרון", systemImage: "icloud.and.arrow.up") }
+                }
+                .disabled(busy)
+                if let error = engine.lastError {
+                    Text(error).font(.yomiBody(13)).foregroundStyle(.red)
+                }
+            }
         }
     }
 }

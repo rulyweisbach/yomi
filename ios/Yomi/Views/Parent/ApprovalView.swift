@@ -32,6 +32,7 @@ struct ApprovalView: View {
                             for assignment in pendingApproval {
                                 PointsEngine.approve(assignment: assignment, context: context)
                             }
+                            SyncEngine.shared.requestSync(context: context)
                         } label: {
                             Label("אשר הכול (\(pendingApproval.count))", systemImage: "checkmark.seal.fill")
                                 .font(.yomiBold(18))
@@ -59,6 +60,7 @@ struct ApprovalView: View {
                                         .foregroundStyle(Color.yomiGlow)
                                     Button {
                                         PointsEngine.approve(assignment: assignment, context: context)
+                                        SyncEngine.shared.requestSync(context: context)
                                     } label: {
                                         Image(systemName: "checkmark.circle.fill")
                                             .font(.system(size: 26))
@@ -90,6 +92,7 @@ struct ApprovalView: View {
                         PointsEngine.reject(assignment: assignment,
                                             note: rejectNote.isEmpty ? nil : rejectNote,
                                             context: context)
+                        SyncEngine.shared.requestSync(context: context)
                     }
                     rejecting = nil
                     rejectNote = ""

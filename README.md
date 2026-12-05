@@ -6,7 +6,7 @@ Full product spec (Hebrew, v1.1): [docs/spec-v1.1-he.txt](docs/spec-v1.1-he.txt)
 
 ## Status
 
-**Phase 1 — home pilot prototype** (spec §16): a fully working native iOS app with local on-device data. No server required yet. The AWS foundation for phase 2 (multi-device sync, AI assistant) is deployed and ready.
+**Phase 1+ — home pilot prototype with family sync** (spec §16): a fully working native iOS app, now with multi-device sync. The first device creates the family and gets a 6-character invite code; every other device (each kid's iPhone, each parent's) joins with that code and shares the same tasks, points and approvals through a private AWS backend.
 
 ## Deviations from the spec (deliberate)
 
@@ -28,7 +28,8 @@ Full product spec (Hebrew, v1.1): [docs/spec-v1.1-he.txt](docs/spec-v1.1-he.txt)
 
 ```
 ios/        SwiftUI app (open ios/Yomi.xcodeproj in Xcode)
-infra/      AWS CloudFormation (stack: yomi-foundation)
+backend/    Sync API Lambda (Node.js 22, AWS SDK v3 from the runtime)
+infra/      AWS CloudFormation (template.yaml → yomi-foundation, api.yaml → yomi-api)
 docs/       Product spec v1.1 (Hebrew)
 ```
 
@@ -38,7 +39,7 @@ docs/       Product spec v1.1 (Hebrew)
 open ios/Yomi.xcodeproj
 ```
 
-Select an iPhone simulator and Run. First launch seeds the pilot family (Hila & Noam), the task catalog from spec §9.1, and both kids' reward catalogs from §9.9.
+Select an iPhone simulator and Run. On first launch the app asks: **"משפחה חדשה"** (first device — seeds the pilot family, task catalog §9.1 and reward catalogs §9.9, and registers the family on the server) or **"יש לי קוד הזמנה"** (any other device — joins with the 6-character code shown in the parent's family settings and pulls everything from the server).
 
 Or from the command line:
 
@@ -54,7 +55,8 @@ Stack `yomi-foundation` in `il-central-1`, account shared with other apps but **
 |---|---|---|
 | DynamoDB | `yomi-main` | single-table family data (spec §10 model), family-scoped keys |
 | S3 | `yomi-photos-<acct>-il-central-1` | target/before/after photos; `evidence/` auto-deletes after 30 days (spec §14) |
-| Cognito | `yomi-users` + `yomi-ios` client | parent auth; kids join via family invite |
+| Cognito | `yomi-users` + `yomi-ios` client | parent auth upgrade path (not used yet) |
+| Lambda + HTTP API | `yomi-sync-api` (stack `yomi-api`) | family sync: `POST /families`, `POST /join`, `POST /sync`, `GET /family` |
 
 Redeploy after template changes:
 
@@ -62,10 +64,21 @@ Redeploy after template changes:
 aws cloudformation deploy --stack-name yomi-foundation --template-file infra/template.yaml --tags app=yomi
 ```
 
+```bash
+sam deploy --template-file infra/api.yaml --stack-name yomi-api --resolve-s3 --capabilities CAPABILITY_IAM --region il-central-1 --no-confirm-changeset --tags app=yomi
+```
+
+### How sync works (pilot-grade, deliberately simple)
+
+Every synced object carries a `uuid` + `updatedAt`. Each sync, the device pushes **all** of its records (family data is ~70 records) as opaque `{uuid, entity, updatedAt, deleted, payload}` rows; the server merges per record with **last-writer-wins** (tombstones always win) and returns the full merged set, which the device applies locally. Local edits are detected by content hash against the last sync, so no screen has to remember to bump `updatedAt`. Deletes write a local tombstone first, so they propagate instead of resurrecting. Sync runs when the app comes to the foreground, after key actions (task done, approval, delete), and from the "סנכרן עכשיו" button in family settings.
+
+Auth is a per-device bearer token minted at create/join time (stored in `UserDefaults`); any family member can read/write the whole family. That is the right size for one pilot family — the Cognito pool is already deployed for the real multi-family upgrade later.
+
 ## Roadmap (next)
 
-1. **Sync API** — API Gateway + Lambda over `yomi-main`, so Hila's and Noam's iPhones and the parents' devices share one family (replaces Supabase Realtime role).
-2. **Claude API via backend** — real Yomi chat, step suggestions, "תסדר לי" day arrangement, study plans (spec §11), with the safety rules (distress signals → ער"ן 1201/סה"ר + parent alert).
+1. ~~**Sync API**~~ — ✅ done: API Gateway + Lambda over `yomi-main`; devices share one family via invite code.
+2. **TestFlight** — archive + upload so Hila, Noam and the parents install on their own iPhones.
+3. **Claude API via backend** — real Yomi chat, step suggestions, "תסדר לי" day arrangement, study plans (spec §11), with the safety rules (distress signals → ער"ן 1201/סה"ר + parent alert).
 3. **Photos** — target photos & before/after capture, presigned S3 upload.
 4. Timeline drag & drop (15-min grid), exams/homework module (§8.4), family challenges (P2), WhatsApp (P2, 13+ only).
 

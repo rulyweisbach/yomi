@@ -4,17 +4,27 @@ import SwiftData
 /// בחירת פרופיל: בפיילוט לכל ילד iPhone משלו, אז המסך הזה מדמה "מי מחובר".
 struct RootView: View {
     @AppStorage("activeProfile") private var activeProfile: String = ""
+    @AppStorage("onboarded") private var onboarded = false
+    @Environment(\.modelContext) private var context
+    @Environment(\.scenePhase) private var scenePhase
     @Query private var children: [Child]
 
     var body: some View {
-        if activeProfile.isEmpty {
-            ProfilePicker(activeProfile: $activeProfile)
-        } else if activeProfile == "parent" {
-            ParentMainView(activeProfile: $activeProfile)
-        } else if let child = children.first(where: { $0.name == activeProfile }) {
-            ChildMainView(child: child, activeProfile: $activeProfile)
-        } else {
-            ProfilePicker(activeProfile: $activeProfile)
+        Group {
+            if !onboarded {
+                OnboardingView()
+            } else if activeProfile.isEmpty {
+                ProfilePicker(activeProfile: $activeProfile)
+            } else if activeProfile == "parent" {
+                ParentMainView(activeProfile: $activeProfile)
+            } else if let child = children.first(where: { $0.name == activeProfile }) {
+                ChildMainView(child: child, activeProfile: $activeProfile)
+            } else {
+                ProfilePicker(activeProfile: $activeProfile)
+            }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { SyncEngine.shared.requestSync(context: context) }
         }
     }
 }

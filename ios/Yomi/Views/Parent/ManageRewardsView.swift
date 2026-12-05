@@ -61,9 +61,11 @@ struct ManageRewardsView: View {
                             }
                             .onDelete { indexSet in
                                 for index in indexSet {
-                                    context.delete(tierRewards[index])
+                                    let reward = tierRewards[index]
+                                    SyncSerializer.deleteAndTombstone(reward, uuid: reward.uuid,
+                                                                      entity: SyncEntity.reward, context: context)
                                 }
-                                try? context.save()
+                                SyncEngine.shared.requestSync(context: context)
                             }
                         }
                     }

@@ -192,6 +192,9 @@ enum StuckReason: String, CaseIterable, Identifiable {
 
 @Model
 final class FamilySettings {
+    // uuid קבוע: לכל משפחה יש רשומת הגדרות אחת, כך שכל המכשירים מתמזגים לאותה רשומה
+    var uuid: String = "family-settings"
+    var updatedAt: Date = Date.now
     var familyName: String
     var autoApprove: Bool
     var approvalHour: Int          // ברירת מחדל 08:00
@@ -203,6 +206,8 @@ final class FamilySettings {
          approvalHour: Int = 8,
          understandingCheckEvery: Int = 7,
          allowCashConversion: Bool = false) {
+        self.uuid = "family-settings"
+        self.updatedAt = .now
         self.familyName = familyName
         self.autoApprove = autoApprove
         self.approvalHour = approvalHour
@@ -213,6 +218,8 @@ final class FamilySettings {
 
 @Model
 final class Child {
+    var uuid: String = UUID().uuidString
+    var updatedAt: Date = Date.now
     @Attribute(.unique) var name: String
     var birthYear: Int
     var grade: String
@@ -226,6 +233,8 @@ final class Child {
          world: ThemeWorld, yomiStyle: YomiStyle = .excited,
          reminderIntensity: ReminderIntensity = .normal,
          yomiColorHex: String = "FF8F5E") {
+        self.uuid = UUID().uuidString
+        self.updatedAt = .now
         self.name = name
         self.birthYear = birthYear
         self.grade = grade
@@ -264,6 +273,8 @@ final class TaskStep {
 
 @Model
 final class ChoreTask {
+    var uuid: String = UUID().uuidString
+    var updatedAt: Date = Date.now
     var title: String
     var categoryRaw: String
     var dayPartRaw: String
@@ -280,6 +291,8 @@ final class ChoreTask {
          icon: String = "checkmark.circle.fill",
          assignedChildName: String? = nil, isRotation: Bool = false,
          steps: [TaskStep] = []) {
+        self.uuid = UUID().uuidString
+        self.updatedAt = .now
         self.title = title
         self.categoryRaw = category.rawValue
         self.dayPartRaw = dayPart.rawValue
@@ -309,6 +322,8 @@ final class ChoreTask {
 
 @Model
 final class Assignment {
+    var uuid: String = UUID().uuidString
+    var updatedAt: Date = Date.now
     var childName: String
     var date: Date                  // תחילת היום
     var scheduledAt: Date?
@@ -321,6 +336,8 @@ final class Assignment {
     var task: ChoreTask?
 
     init(task: ChoreTask, childName: String, date: Date, scheduledAt: Date? = nil) {
+        self.uuid = UUID().uuidString
+        self.updatedAt = .now
         self.task = task
         self.childName = childName
         self.date = Calendar.current.startOfDay(for: date)
@@ -338,6 +355,8 @@ final class Assignment {
 
 @Model
 final class DifficultyReport {
+    var uuid: String = UUID().uuidString
+    var updatedAt: Date = Date.now
     var childName: String
     var taskTitle: String
     var kind: String        // understanding_check / stuck
@@ -349,6 +368,8 @@ final class DifficultyReport {
 
     init(childName: String, taskTitle: String, kind: String, reason: String,
          freeText: String? = nil, needsParent: Bool = false) {
+        self.uuid = UUID().uuidString
+        self.updatedAt = .now
         self.childName = childName
         self.taskTitle = taskTitle
         self.kind = kind
@@ -362,6 +383,8 @@ final class DifficultyReport {
 
 @Model
 final class PointsEntry {
+    var uuid: String = UUID().uuidString
+    var updatedAt: Date = Date.now
     var childName: String
     var amount: Int
     var reason: String      // task / bonus / streak / redeem / manual
@@ -370,6 +393,8 @@ final class PointsEntry {
     var createdAt: Date
 
     init(childName: String, amount: Int, reason: String, detail: String, status: String = "pending") {
+        self.uuid = UUID().uuidString
+        self.updatedAt = .now
         self.childName = childName
         self.amount = amount
         self.reason = reason
@@ -381,6 +406,8 @@ final class PointsEntry {
 
 @Model
 final class RewardItem {
+    var uuid: String = UUID().uuidString
+    var updatedAt: Date = Date.now
     var title: String
     var emoji: String
     var price: Int
@@ -397,6 +424,8 @@ final class RewardItem {
          childName: String? = nil, maxPerPeriod: Int? = nil, periodDays: Int? = nil,
          needsScheduling: Bool = false, weekendOnly: Bool = false,
          proposedByChild: Bool = false, approved: Bool = true) {
+        self.uuid = UUID().uuidString
+        self.updatedAt = .now
         self.title = title
         self.emoji = emoji
         self.price = price
@@ -418,6 +447,8 @@ final class RewardItem {
 
 @Model
 final class Redemption {
+    var uuid: String = UUID().uuidString
+    var updatedAt: Date = Date.now
     var childName: String
     var rewardTitle: String
     var price: Int
@@ -427,12 +458,28 @@ final class Redemption {
     var createdAt: Date
 
     init(childName: String, rewardTitle: String, price: Int, requestedDate: Date? = nil) {
+        self.uuid = UUID().uuidString
+        self.updatedAt = .now
         self.childName = childName
         self.rewardTitle = rewardTitle
         self.price = price
         self.requestedDate = requestedDate
         self.statusRaw = "requested"
         self.createdAt = .now
+    }
+}
+
+/// רשומת מחיקה ממתינה: נשמרת מקומית עד שהשרת יודע על המחיקה, כדי שהרשומה לא "תקום לתחייה" בסנכרון הבא
+@Model
+final class Tombstone {
+    var uuid: String
+    var entity: String
+    var updatedAt: Date
+
+    init(uuid: String, entity: String) {
+        self.uuid = uuid
+        self.entity = entity
+        self.updatedAt = .now
     }
 }
 

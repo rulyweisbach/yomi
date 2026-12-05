@@ -1,0 +1,35 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  Yomi - sync API stack. One Lambda behind an HTTP API gives the family's
+  devices a shared copy of their data (create family / join by invite code /
+  full-set record sync). Separate stack from yomi-foundation so the data
+  table outlives API redeployments.
+
+Resources:
+  SyncFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: yomi-sync-api
+      Description: Yomi family sync API (families, join, sync, family info)
+      Runtime: nodejs22.x
+      Handler: index.handler
+      CodeUri: ../backend/
+      Timeout: 10
+      MemorySize: 256
+      Environment:
+        Variables:
+          TABLE: yomi-main
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: yomi-main
+      Events:
+        AnyRoute:
+          Type: HttpApi
+      Tags:
+        app: yomi
+
+Outputs:
+  ApiUrl:
+    Description: Base URL of the sync API
+    Value: !Sub "https://${ServerlessHttpApi}.execute-api.${AWS::Region}.amazonaws.com"

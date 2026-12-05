@@ -1,0 +1,7 @@
+{
+  "name": "yomi-sync-api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Yomi family sync API (AWS Lambda, Node.js 22, AWS SDK v3 from the runtime)"
+}

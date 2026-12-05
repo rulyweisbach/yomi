@@ -192,6 +192,7 @@ struct TaskCardView: View {
         PointsEngine.recordTaskDone(assignment: assignment, context: context)
         PointsEngine.checkDailyBonus(for: child.name, context: context)
         try? context.save()
+        SyncEngine.shared.requestSync(context: context)
         ReminderService.cancelReminders(for: assignment)
         stopTimer()
         withAnimation { showCelebration = true }

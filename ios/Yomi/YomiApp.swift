@@ -10,9 +10,10 @@ struct YomiApp: App {
             container = try ModelContainer(for:
                 FamilySettings.self, Child.self, ChoreTask.self, TaskStep.self,
                 Assignment.self, DifficultyReport.self, PointsEntry.self,
-                RewardItem.self, Redemption.self, ChatMessage.self
+                RewardItem.self, Redemption.self, ChatMessage.self, Tombstone.self
             )
-            SeedData.seedIfNeeded(context: container.mainContext)
+            // הזריעה עברה למסך ההתחלה (OnboardingView): מכשיר שמצטרף עם קוד
+            // מושך את נתוני המשפחה מהשרת במקום לזרוע עותק משלו
             PointsEngine.runAutoApproval(context: container.mainContext)
         } catch {
             fatalError("Failed to create model container: \(error)")
