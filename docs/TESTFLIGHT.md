@@ -1,6 +1,6 @@
 # Getting Yomi onto the family's iPhones (TestFlight)
 
-Everything in the repo is ready: app icon, bundle id `com.rulyweisbach.yomi`, version `0.1.0 (1)`,
+Everything in the repo is ready: app icon, bundle id `com.tamarbarshavit.yomi`, version `0.1.0 (1)`,
 and `ITSAppUsesNonExemptEncryption = NO` (so you won't be asked the export-compliance question
 on every upload). The only things that must happen on your Mac / Apple account are below.
 
@@ -12,14 +12,14 @@ on every upload). The only things that must happen on your Mac / Apple account a
 3. Tick **Automatically manage signing** and choose your **Team**.
    Xcode creates the signing certificate and registers the bundle id automatically.
 
-> This machine currently has no signing identity (`security find-identity` shows 0), which is
-> why the repo leaves `DEVELOPMENT_TEAM` unset. After you pick the team once, Xcode writes it
-> into the project — commit that change if you want.
+> Already done on this Mac: the team (`R22VX6YPZD`) is committed in the project, so Xcode
+> should show signing as ready. If you ever clone on a new machine, you only need step 1
+> (Accounts sign-in) — the team selection is already saved.
 
 ### 2. Create the app record in App Store Connect
 1. Go to [App Store Connect](https://appstoreconnect.apple.com) → **My Apps** → `+` → **New App**.
 2. Platform **iOS**, Name **יומי** (or "Yomi"), Primary language **Hebrew**,
-   Bundle ID **com.rulyweisbach.yomi**, SKU anything (e.g. `yomi-001`).
+   Bundle ID **com.tamarbarshavit.yomi**, SKU anything (e.g. `yomi-001`).
 
 ### 3. Archive and upload
 1. In Xcode, set the run destination to **Any iOS Device (arm64)** (not a simulator).
